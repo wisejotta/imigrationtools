@@ -7,6 +7,7 @@ import Index from "./pages/Index";
 import Flights from "./pages/Flights";
 import LogFlight from "./pages/LogFlight";
 import SendParcel from "./pages/SendParcel";
+import DummyBooking from "./pages/DummyBooking";
 import Auth from "./pages/Auth";
 import HowItWorksPage from "./pages/HowItWorksPage";
 import NotFound from "./pages/NotFound";
@@ -24,6 +25,7 @@ const App = () => (
           <Route path="/flights" element={<Flights />} />
           <Route path="/log-flight" element={<LogFlight />} />
           <Route path="/send-parcel" element={<SendParcel />} />
+          <Route path="/dummy-booking" element={<DummyBooking />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/how-it-works" element={<HowItWorksPage />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
