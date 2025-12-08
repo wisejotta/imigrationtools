@@ -24,6 +24,9 @@ const Navbar = () => {
           <Link to="/send-parcel" className="text-muted-foreground hover:text-foreground transition-colors">
             Send Parcel
           </Link>
+          <Link to="/dummy-booking" className="text-muted-foreground hover:text-foreground transition-colors">
+            Dummy Booking
+          </Link>
           <Link to="/how-it-works" className="text-muted-foreground hover:text-foreground transition-colors">
             How It Works
           </Link>
@@ -64,6 +67,13 @@ const Navbar = () => {
               onClick={() => setIsMenuOpen(false)}
             >
               Send Parcel
+            </Link>
+            <Link 
+              to="/dummy-booking" 
+              className="text-muted-foreground hover:text-foreground transition-colors py-2"
+              onClick={() => setIsMenuOpen(false)}
+            >
+              Dummy Booking
             </Link>
             <Link 
               to="/how-it-works" 
