@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback, useMemo } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -6,9 +6,31 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plane, Plus, Trash2, Eye, Download, CreditCard, ArrowRight } from "lucide-react";
+import { Plane, Plus, Trash2, Eye, CreditCard, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import BookingPreview from "@/components/BookingPreview";
+import { 
+  airports, 
+  airlines, 
+  searchAirports, 
+  searchAirlines, 
+  popularTransitHubs,
+  Airport,
+  Airline 
+} from "@/data/flightData";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 interface FlightLeg {
   id: string;
@@ -38,6 +60,9 @@ const DummyBooking = () => {
   const [showPreview, setShowPreview] = useState(false);
   const [isPaid, setIsPaid] = useState(false);
 
+  // Popover states for autocomplete
+  const [openPopovers, setOpenPopovers] = useState<Record<string, boolean>>({});
+
   const addFlightLeg = () => {
     if (flightLegs.length >= 4) {
       toast.error("Maximum 4 flight legs allowed");
@@ -57,15 +82,18 @@ const DummyBooking = () => {
     setFlightLegs(flightLegs.filter((leg) => leg.id !== id));
   };
 
-  const updateFlightLeg = (id: string, field: keyof FlightLeg, value: string) => {
-    setFlightLegs(
-      flightLegs.map((leg) =>
+  const updateFlightLeg = useCallback((id: string, field: keyof FlightLeg, value: string) => {
+    setFlightLegs(prev =>
+      prev.map((leg) =>
         leg.id === id ? { ...leg, [field]: value } : leg
       )
     );
-  };
+  }, []);
 
-  const suggestedTransits = ["Dubai (DXB)", "Istanbul (IST)", "Doha (DOH)", "Amsterdam (AMS)", "Frankfurt (FRA)"];
+  const formatAirportDisplay = (airport: Airport) => 
+    `${airport.city} (${airport.code})`;
+
+  const formatAirlineDisplay = (airline: Airline) => airline.name;
 
   const isFormValid = () => {
     if (!passengerInfo.fullName || !passengerInfo.passportNumber || !passengerInfo.nationality) {
@@ -92,8 +120,11 @@ const DummyBooking = () => {
   };
 
   const handleDownload = () => {
-    toast.success("Your booking document is ready for download!");
-    // In production, this would generate a PDF
+    // Download is handled in BookingPreview component
+  };
+
+  const togglePopover = (key: string, open: boolean) => {
+    setOpenPopovers(prev => ({ ...prev, [key]: open }));
   };
 
   if (showPreview) {
@@ -106,7 +137,7 @@ const DummyBooking = () => {
         onPayment={handlePayment}
         onDownload={handleDownload}
         onUpdateFlightLeg={updateFlightLeg}
-        suggestedTransits={suggestedTransits}
+        suggestedTransits={popularTransitHubs.map(h => formatAirportDisplay(h))}
       />
     );
   }
@@ -237,26 +268,97 @@ const DummyBooking = () => {
                   </div>
 
                   <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {/* From Airport */}
                     <div className="space-y-2">
                       <Label>From</Label>
-                      <Input
-                        placeholder="Lagos (LOS)"
-                        value={leg.from}
-                        onChange={(e) =>
-                          updateFlightLeg(leg.id, "from", e.target.value)
-                        }
-                      />
+                      <Popover 
+                        open={openPopovers[`from-${leg.id}`]} 
+                        onOpenChange={(open) => togglePopover(`from-${leg.id}`, open)}
+                      >
+                        <PopoverTrigger asChild>
+                          <Input
+                            placeholder="Lagos (LOS)"
+                            value={leg.from}
+                            onChange={(e) => {
+                              updateFlightLeg(leg.id, "from", e.target.value);
+                              togglePopover(`from-${leg.id}`, true);
+                            }}
+                            className="cursor-text"
+                          />
+                        </PopoverTrigger>
+                        <PopoverContent className="p-0 w-[280px]" align="start">
+                          <Command>
+                            <CommandInput placeholder="Search airports..." />
+                            <CommandList>
+                              <CommandEmpty>No airport found.</CommandEmpty>
+                              <CommandGroup heading="Airports">
+                                {searchAirports(leg.from || "").map((airport) => (
+                                  <CommandItem
+                                    key={airport.code}
+                                    onSelect={() => {
+                                      updateFlightLeg(leg.id, "from", formatAirportDisplay(airport));
+                                      togglePopover(`from-${leg.id}`, false);
+                                    }}
+                                  >
+                                    <div className="flex flex-col">
+                                      <span className="font-medium">{airport.city} ({airport.code})</span>
+                                      <span className="text-xs text-muted-foreground">{airport.name}</span>
+                                    </div>
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     </div>
+
+                    {/* To Airport */}
                     <div className="space-y-2">
                       <Label>To</Label>
-                      <Input
-                        placeholder="London (LHR)"
-                        value={leg.to}
-                        onChange={(e) =>
-                          updateFlightLeg(leg.id, "to", e.target.value)
-                        }
-                      />
+                      <Popover 
+                        open={openPopovers[`to-${leg.id}`]} 
+                        onOpenChange={(open) => togglePopover(`to-${leg.id}`, open)}
+                      >
+                        <PopoverTrigger asChild>
+                          <Input
+                            placeholder="London (LHR)"
+                            value={leg.to}
+                            onChange={(e) => {
+                              updateFlightLeg(leg.id, "to", e.target.value);
+                              togglePopover(`to-${leg.id}`, true);
+                            }}
+                            className="cursor-text"
+                          />
+                        </PopoverTrigger>
+                        <PopoverContent className="p-0 w-[280px]" align="start">
+                          <Command>
+                            <CommandInput placeholder="Search airports..." />
+                            <CommandList>
+                              <CommandEmpty>No airport found.</CommandEmpty>
+                              <CommandGroup heading="Airports">
+                                {searchAirports(leg.to || "").map((airport) => (
+                                  <CommandItem
+                                    key={airport.code}
+                                    onSelect={() => {
+                                      updateFlightLeg(leg.id, "to", formatAirportDisplay(airport));
+                                      togglePopover(`to-${leg.id}`, false);
+                                    }}
+                                  >
+                                    <div className="flex flex-col">
+                                      <span className="font-medium">{airport.city} ({airport.code})</span>
+                                      <span className="text-xs text-muted-foreground">{airport.name}</span>
+                                    </div>
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     </div>
+
+                    {/* Date */}
                     <div className="space-y-2">
                       <Label>Date</Label>
                       <Input
@@ -267,15 +369,50 @@ const DummyBooking = () => {
                         }
                       />
                     </div>
+
+                    {/* Airline */}
                     <div className="space-y-2">
                       <Label>Airline</Label>
-                      <Input
-                        placeholder="Emirates"
-                        value={leg.airline}
-                        onChange={(e) =>
-                          updateFlightLeg(leg.id, "airline", e.target.value)
-                        }
-                      />
+                      <Popover 
+                        open={openPopovers[`airline-${leg.id}`]} 
+                        onOpenChange={(open) => togglePopover(`airline-${leg.id}`, open)}
+                      >
+                        <PopoverTrigger asChild>
+                          <Input
+                            placeholder="Emirates"
+                            value={leg.airline}
+                            onChange={(e) => {
+                              updateFlightLeg(leg.id, "airline", e.target.value);
+                              togglePopover(`airline-${leg.id}`, true);
+                            }}
+                            className="cursor-text"
+                          />
+                        </PopoverTrigger>
+                        <PopoverContent className="p-0 w-[280px]" align="start">
+                          <Command>
+                            <CommandInput placeholder="Search airlines..." />
+                            <CommandList>
+                              <CommandEmpty>No airline found.</CommandEmpty>
+                              <CommandGroup heading="Airlines">
+                                {searchAirlines(leg.airline || "").map((airline) => (
+                                  <CommandItem
+                                    key={airline.code}
+                                    onSelect={() => {
+                                      updateFlightLeg(leg.id, "airline", formatAirlineDisplay(airline));
+                                      togglePopover(`airline-${leg.id}`, false);
+                                    }}
+                                  >
+                                    <div className="flex flex-col">
+                                      <span className="font-medium">{airline.name}</span>
+                                      <span className="text-xs text-muted-foreground">{airline.code} • {airline.country}</span>
+                                    </div>
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     </div>
                   </div>
                 </div>
@@ -284,35 +421,34 @@ const DummyBooking = () => {
               {/* Suggested Transits */}
               <div className="pt-4 border-t border-border">
                 <p className="text-sm text-muted-foreground mb-2">
-                  Popular transit airports:
+                  Popular transit airports (click to add as connection):
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {suggestedTransits.map((transit) => (
+                  {popularTransitHubs.slice(0, 6).map((airport) => (
                     <Badge
-                      key={transit}
+                      key={airport.code}
                       variant="secondary"
                       className="cursor-pointer hover:bg-secondary/80 transition-colors"
                       onClick={() => {
                         if (flightLegs.length < 4) {
                           const lastLeg = flightLegs[flightLegs.length - 1];
                           if (lastLeg.to) {
-                            addFlightLeg();
-                            setTimeout(() => {
-                              const newLegs = [...flightLegs];
-                              const newLeg = {
-                                id: Date.now().toString(),
-                                from: transit,
-                                to: "",
-                                date: "",
-                                airline: "",
-                              };
-                              setFlightLegs([...flightLegs, newLeg]);
-                            }, 0);
+                            const newLeg: FlightLeg = {
+                              id: Date.now().toString(),
+                              from: formatAirportDisplay(airport),
+                              to: "",
+                              date: "",
+                              airline: "",
+                            };
+                            setFlightLegs([...flightLegs, newLeg]);
+                            toast.success(`Added ${airport.city} as transit`);
+                          } else {
+                            updateFlightLeg(lastLeg.id, "to", formatAirportDisplay(airport));
                           }
                         }
                       }}
                     >
-                      {transit}
+                      {airport.city} ({airport.code})
                     </Badge>
                   ))}
                 </div>
