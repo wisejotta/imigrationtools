@@ -63,6 +63,9 @@ const AdminVerification = () => {
   ) => {
     setUpdating(profileId);
     try {
+      const profile = profiles.find(p => p.id === profileId);
+      if (!profile) throw new Error("Profile not found");
+
       const updateData: { 
         verification_status: "pending" | "verified" | "rejected"; 
         verified_at?: string | null 
@@ -82,6 +85,21 @@ const AdminVerification = () => {
         .eq("id", profileId);
 
       if (error) throw error;
+
+      // Send email notification
+      try {
+        await supabase.functions.invoke("send-verification-status", {
+          body: {
+            email: profile.email,
+            userName: profile.full_name || "User",
+            status,
+          },
+        });
+        console.log("Verification email sent successfully");
+      } catch (emailError) {
+        console.error("Failed to send verification email:", emailError);
+        // Don't fail the whole operation if email fails
+      }
 
       toast({
         title: "Success",

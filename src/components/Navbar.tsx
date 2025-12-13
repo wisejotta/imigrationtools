@@ -23,6 +23,7 @@ const Navbar = () => {
   ];
 
   const userLinks = [
+    { to: "/dashboard", label: "Dashboard" },
     { to: "/profile", label: "My Profile" },
     { to: "/log-capacity", label: "Log Capacity" },
     { to: "/my-capacity", label: "My Capacity" },

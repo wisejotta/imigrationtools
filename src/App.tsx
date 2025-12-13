@@ -21,6 +21,7 @@ import MyCapacity from "./pages/MyCapacity";
 import BrowseCapacity from "./pages/BrowseCapacity";
 import SendParcelRequest from "./pages/SendParcelRequest";
 import MyParcelRequests from "./pages/MyParcelRequests";
+import Dashboard from "./pages/Dashboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -91,6 +92,11 @@ const App = () => (
             <Route path="/my-parcel-requests" element={
               <ProtectedRoute>
                 <MyParcelRequests />
+              </ProtectedRoute>
+            } />
+            <Route path="/dashboard" element={
+              <ProtectedRoute>
+                <Dashboard />
               </ProtectedRoute>
             } />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
