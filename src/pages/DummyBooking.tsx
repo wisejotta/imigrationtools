@@ -227,7 +227,14 @@ const DummyBooking = () => {
             <CardContent className="py-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <CreditCard className="w-5 h-5" />
-                <span className="font-medium">Service Fee: $15 per booking</span>
+                <div className="flex flex-col">
+                  <span className="font-medium">
+                    Service Fee: R{230 + (flightLegs.length - 1) * 75}
+                  </span>
+                  <span className="text-xs opacity-80">
+                    R230 base + R75 per additional leg ({flightLegs.length} leg{flightLegs.length > 1 ? 's' : ''})
+                  </span>
+                </div>
               </div>
               <Badge variant="secondary" className="bg-white/20 text-white border-0">
                 Instant Delivery
