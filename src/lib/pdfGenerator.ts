@@ -44,11 +44,13 @@ const generateEnhancedDetails = (leg: FlightLeg): EnhancedFlightDetails => {
   const airlineCode = airline?.code || leg.airline.substring(0, 2).toUpperCase();
   
   const departureTime = generateDepartureTime();
-  const duration = estimateFlightDuration(leg.from.split('(')[1]?.replace(')', '') || leg.from, leg.to.split('(')[1]?.replace(')', '') || leg.to);
+  const fromCode = leg.from.split('(')[1]?.replace(')', '') || leg.from;
+  const toCode = leg.to.split('(')[1]?.replace(')', '') || leg.to;
+  const durationInfo = estimateFlightDuration(fromCode, toCode);
   
-  // Calculate arrival time (simplified)
-  const durationHours = parseInt(duration.split('h')[0]) || 3;
-  const durationMinutes = parseInt(duration.split('h')[1]?.replace('m', '').trim()) || 0;
+  // Calculate arrival time
+  const durationHours = Math.floor(durationInfo.minutes / 60);
+  const durationMinutes = durationInfo.minutes % 60;
   const [depHour, depMin] = departureTime.split(':').map(Number);
   let arrHour = (depHour + durationHours) % 24;
   let arrMin = (depMin + durationMinutes) % 60;
@@ -62,7 +64,7 @@ const generateEnhancedDetails = (leg: FlightLeg): EnhancedFlightDetails => {
     flightNumber: generateFlightNumber(airlineCode),
     departureTime,
     arrivalTime,
-    duration,
+    duration: durationInfo.duration,
     aircraft: aircraftTypes[Math.floor(Math.random() * aircraftTypes.length)],
     cabinClass: "Economy",
     baggage: "23kg checked + 7kg cabin",

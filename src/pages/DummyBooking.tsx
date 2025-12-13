@@ -16,6 +16,9 @@ import {
   searchAirports, 
   searchAirlines, 
   popularTransitHubs,
+  getAirlinesForRoute,
+  suggestTransitAirports,
+  extractAirportCode,
   Airport,
   Airline 
 } from "@/data/flightData";
@@ -72,10 +75,19 @@ const DummyBooking = () => {
       toast.error("Maximum 4 flight legs allowed");
       return;
     }
+    // Auto-fill 'from' with previous leg's destination
+    const lastLeg = flightLegs[flightLegs.length - 1];
+    const newFrom = lastLeg.to || "";
+    const newDate = lastLeg.date || "";
+    
     setFlightLegs([
       ...flightLegs,
-      { id: Date.now().toString(), from: "", to: "", date: "", airline: "" },
+      { id: Date.now().toString(), from: newFrom, to: "", date: newDate, airline: "" },
     ]);
+    
+    if (newFrom) {
+      toast.success(`Connecting flight from ${newFrom.split('(')[0].trim()}`);
+    }
   };
 
   const removeFlightLeg = (id: string) => {
@@ -98,6 +110,25 @@ const DummyBooking = () => {
     `${airport.city} (${airport.code})`;
 
   const formatAirlineDisplay = (airline: Airline) => airline.name;
+
+  // Get suggested airlines for a specific leg based on route
+  const getSuggestedAirlines = (leg: FlightLeg): Airline[] => {
+    if (!leg.from || !leg.to) return [];
+    const fromCode = extractAirportCode(leg.from);
+    const toCode = extractAirportCode(leg.to);
+    return getAirlinesForRoute(fromCode, toCode);
+  };
+
+  // Get suggested transit airports based on origin and final destination
+  const getSuggestedTransits = (): Airport[] => {
+    const firstLeg = flightLegs[0];
+    const lastLeg = flightLegs[flightLegs.length - 1];
+    if (!firstLeg.from || !lastLeg.to) return popularTransitHubs.slice(0, 4);
+    
+    const fromCode = extractAirportCode(firstLeg.from);
+    const toCode = extractAirportCode(lastLeg.to);
+    return suggestTransitAirports(fromCode, toCode);
+  };
 
   const isFormValid = () => {
     if (!passengerInfo.fullName || !passengerInfo.passportNumber || !passengerInfo.nationality) {
@@ -461,7 +492,25 @@ const DummyBooking = () => {
                             <CommandInput placeholder="Search airlines..." />
                             <CommandList>
                               <CommandEmpty>No airline found.</CommandEmpty>
-                              <CommandGroup heading="Airlines">
+                              {getSuggestedAirlines(leg).length > 0 && (
+                                <CommandGroup heading="Recommended for this route">
+                                  {getSuggestedAirlines(leg).map((airline) => (
+                                    <CommandItem
+                                      key={`suggested-${airline.code}`}
+                                      onSelect={() => {
+                                        updateFlightLeg(leg.id, "airline", formatAirlineDisplay(airline));
+                                        togglePopover(`airline-${leg.id}`, false);
+                                      }}
+                                    >
+                                      <div className="flex flex-col">
+                                        <span className="font-medium">{airline.name}</span>
+                                        <span className="text-xs text-muted-foreground">{airline.code} • {airline.country}</span>
+                                      </div>
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                              )}
+                              <CommandGroup heading="All Airlines">
                                 {searchAirlines(leg.airline || "").map((airline) => (
                                   <CommandItem
                                     key={airline.code}
@@ -489,10 +538,12 @@ const DummyBooking = () => {
               {/* Suggested Transits */}
               <div className="pt-4 border-t border-border">
                 <p className="text-sm text-muted-foreground mb-2">
-                  Popular transit airports (click to add as connection):
+                  {flightLegs[0]?.from && flightLegs[flightLegs.length - 1]?.to 
+                    ? "Recommended transit airports for your route:"
+                    : "Popular transit airports (click to add as connection):"}
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {popularTransitHubs.slice(0, 6).map((airport) => (
+                  {getSuggestedTransits().map((airport) => (
                     <Badge
                       key={airport.code}
                       variant="secondary"

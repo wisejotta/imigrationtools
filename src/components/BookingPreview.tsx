@@ -74,10 +74,10 @@ const BookingPreview = ({
       const departureTime = generateDepartureTime();
       const fromCode = leg.from.split('(')[1]?.replace(')', '') || leg.from;
       const toCode = leg.to.split('(')[1]?.replace(')', '') || leg.to;
-      const duration = estimateFlightDuration(fromCode, toCode);
+      const durationInfo = estimateFlightDuration(fromCode, toCode);
       
-      const durationHours = parseInt(duration.split('h')[0]) || 3;
-      const durationMinutes = parseInt(duration.split('h')[1]?.replace('m', '').trim()) || 0;
+      const durationHours = Math.floor(durationInfo.minutes / 60);
+      const durationMinutes = durationInfo.minutes % 60;
       const [depHour, depMin] = departureTime.split(':').map(Number);
       let arrHour = (depHour + durationHours) % 24;
       let arrMin = (depMin + durationMinutes) % 60;
@@ -91,7 +91,7 @@ const BookingPreview = ({
         flightNumber: generateFlightNumber(airlineCode),
         departureTime,
         arrivalTime,
-        duration,
+        duration: durationInfo.duration,
         aircraft: aircraftTypes[Math.floor(Math.random() * aircraftTypes.length)],
         seatNumber: `${seatRow}${seatLetter}`,
         terminal: `T${Math.floor(Math.random() * 4) + 1}`,
