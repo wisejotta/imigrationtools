@@ -143,7 +143,7 @@ const DummyBooking = () => {
         nationality: passengerInfo.nationality,
       };
 
-      const { error } = await supabase.from('booking_requests').insert({
+      const { error } = await supabase.from('booking_requests').insert([{
         user_id: user.id,
         booking_reference: bookingRef,
         passenger_name: passengerInfo.fullName,
@@ -156,8 +156,8 @@ const DummyBooking = () => {
         airline: firstLeg.airline,
         flight_number: `${firstLeg.airline.substring(0, 2).toUpperCase()}${Math.floor(Math.random() * 9000) + 1000}`,
         transit_airports: transitAirports,
-        booking_data: bookingData,
-      });
+        booking_data: JSON.parse(JSON.stringify(bookingData)),
+      }]);
 
       if (error) throw error;
 
