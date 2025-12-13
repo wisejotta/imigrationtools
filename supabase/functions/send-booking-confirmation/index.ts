@@ -12,6 +12,7 @@ interface ConfirmationRequest {
   route: string;
   departureDate: string;
   downloadUrl: string;
+  legCount?: number;
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -20,13 +21,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { passengerName, passengerEmail, bookingReference, route, departureDate, downloadUrl }: ConfirmationRequest = await req.json();
+    const { passengerName, passengerEmail, bookingReference, route, departureDate, downloadUrl, legCount = 1 }: ConfirmationRequest = await req.json();
 
     console.log(`Sending booking confirmation to ${passengerEmail} for ${bookingReference}`);
 
     if (!RESEND_API_KEY) {
       throw new Error("RESEND_API_KEY not configured");
     }
+
+    // Calculate pricing: R230 base + R75 per additional leg
+    const totalPrice = 230 + (legCount - 1) * 75;
 
     const emailResponse = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -49,6 +53,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
               <p><strong>Reference:</strong> ${bookingReference}</p>
               <p><strong>Route:</strong> ${route}</p>
               <p><strong>Date:</strong> ${departureDate}</p>
+              <p><strong>Flight Legs:</strong> ${legCount}</p>
+              <p><strong>Amount Paid:</strong> R${totalPrice}</p>
             </div>
             
             <p>You can download your booking document by logging into your CarryMate account.</p>

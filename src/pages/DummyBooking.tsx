@@ -170,6 +170,7 @@ const DummyBooking = () => {
           passengerEmail: user.email,
           route: `${firstLeg.from} → ${flightLegs[flightLegs.length - 1].to}`,
           departureDate: firstLeg.date,
+          legCount: flightLegs.length,
         }
       });
 

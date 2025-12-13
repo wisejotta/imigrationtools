@@ -20,6 +20,7 @@ interface BookingRequest {
   departure_date: string;
   airline: string;
   flight_number: string;
+  transit_airports: string[] | null;
   status: 'pending' | 'paid' | 'cancelled';
   payment_link: string | null;
   created_at: string;
@@ -92,6 +93,9 @@ const Admin = () => {
 
       if (updateError) throw updateError;
 
+      // Calculate leg count from transit airports
+      const legCount = (booking.transit_airports?.length || 0) + 1;
+
       // Send confirmation email to customer
       const { error: emailError } = await supabase.functions.invoke('send-booking-confirmation', {
         body: {
@@ -100,7 +104,8 @@ const Admin = () => {
           bookingReference: booking.booking_reference,
           route: `${booking.departure_airport} → ${booking.arrival_airport}`,
           departureDate: booking.departure_date,
-          downloadUrl: `${window.location.origin}/my-bookings`
+          downloadUrl: `${window.location.origin}/my-bookings`,
+          legCount
         }
       });
 
@@ -199,6 +204,15 @@ const Admin = () => {
                       <p className="font-medium">{new Date(booking.departure_date).toLocaleDateString()}</p>
                       <p className="text-sm text-muted-foreground">
                         Requested: {new Date(booking.created_at).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Amount to Charge</p>
+                      <p className="font-bold text-primary text-lg">
+                        R{230 + (booking.transit_airports?.length || 0) * 75}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {(booking.transit_airports?.length || 0) + 1} leg(s)
                       </p>
                     </div>
                   </div>

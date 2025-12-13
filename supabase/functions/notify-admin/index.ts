@@ -13,6 +13,7 @@ interface NotificationRequest {
   passengerEmail: string;
   route: string;
   departureDate: string;
+  legCount?: number;
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -21,7 +22,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { type, bookingReference, passengerName, passengerEmail, route, departureDate }: NotificationRequest = await req.json();
+    const { type, bookingReference, passengerName, passengerEmail, route, departureDate, legCount = 1 }: NotificationRequest = await req.json();
 
     console.log(`Processing ${type} notification for booking ${bookingReference}`);
 
@@ -32,6 +33,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (!RESEND_API_KEY) {
       throw new Error("RESEND_API_KEY not configured");
     }
+
+    // Calculate pricing: R230 base + R75 per additional leg
+    const totalPrice = 230 + (legCount - 1) * 75;
 
     let subject = "";
     let html = "";
@@ -48,8 +52,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
           <li><strong>Email:</strong> ${passengerEmail}</li>
           <li><strong>Route:</strong> ${route}</li>
           <li><strong>Date:</strong> ${departureDate}</li>
+          <li><strong>Flight Legs:</strong> ${legCount}</li>
+          <li><strong>Amount to Charge:</strong> R${totalPrice} (R230 base + R${(legCount - 1) * 75} for ${legCount - 1} extra legs)</li>
         </ul>
-        <p>Please send a Yoco payment link to the customer and then confirm the payment in the admin dashboard.</p>
+        <p><strong>Action Required:</strong> Send a Yoco payment link for <strong>R${totalPrice}</strong> to ${passengerEmail} and then confirm the payment in the admin dashboard.</p>
       `;
     } else if (type === "payment_confirmed") {
       subject = `✅ Payment Confirmed: ${bookingReference}`;
@@ -57,6 +63,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         <h1>Payment Confirmed</h1>
         <p>Payment has been confirmed for booking ${bookingReference}.</p>
         <p>The customer (${passengerName} - ${passengerEmail}) can now download their booking document.</p>
+        <p><strong>Amount Paid:</strong> R${totalPrice}</p>
       `;
     }
 
