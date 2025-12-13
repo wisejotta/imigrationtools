@@ -1,38 +1,123 @@
-import { useState } from "react";
-import { useSearchParams, Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useSearchParams, Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plane, Mail, Phone, Camera, Upload, Shield } from "lucide-react";
-import { toast } from "@/hooks/use-toast";
+import { Plane, Mail, Phone, Shield, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 const Auth = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const defaultMode = searchParams.get("mode") === "signup" ? "signup" : "signin";
   const [activeTab, setActiveTab] = useState(defaultMode);
+  const [loading, setLoading] = useState(false);
+  
+  // Form state
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
 
-  const handleGoogleAuth = () => {
-    toast({
-      title: "Google Sign In",
-      description: "Google authentication will be available once backend is connected.",
-    });
+  // Redirect if already logged in
+  useEffect(() => {
+    if (user) {
+      navigate('/');
+    }
+  }, [user, navigate]);
+
+  const handleGoogleAuth = async () => {
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/`
+        }
+      });
+      if (error) throw error;
+    } catch (error: any) {
+      toast.error(error.message || "Failed to sign in with Google");
+    }
   };
 
   const handlePhoneAuth = () => {
-    toast({
-      title: "Phone Sign In",
-      description: "Phone authentication will be available once backend is connected.",
-    });
+    toast.info("Phone authentication coming soon!");
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast({
-      title: activeTab === "signin" ? "Welcome Back!" : "Account Created!",
-      description: "Authentication will be fully functional once backend is connected.",
-    });
+    if (!email || !password) {
+      toast.error("Please fill in all fields");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) throw error;
+      
+      toast.success("Welcome back!");
+      navigate('/');
+    } catch (error: any) {
+      console.error("Sign in error:", error);
+      if (error.message.includes("Invalid login credentials")) {
+        toast.error("Invalid email or password");
+      } else {
+        toast.error(error.message || "Failed to sign in");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSignUp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !password || !firstName || !lastName) {
+      toast.error("Please fill in all fields");
+      return;
+    }
+
+    if (password.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/`,
+          data: {
+            full_name: `${firstName} ${lastName}`,
+          }
+        }
+      });
+
+      if (error) throw error;
+      
+      toast.success("Account created successfully!");
+      navigate('/');
+    } catch (error: any) {
+      console.error("Sign up error:", error);
+      if (error.message.includes("already registered")) {
+        toast.error("This email is already registered. Please sign in.");
+      } else {
+        toast.error(error.message || "Failed to create account");
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -75,6 +160,7 @@ const Auth = () => {
                     variant="outline" 
                     className="w-full" 
                     onClick={handleGoogleAuth}
+                    disabled={loading}
                   >
                     <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
                       <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -88,6 +174,7 @@ const Auth = () => {
                     variant="outline" 
                     className="w-full"
                     onClick={handlePhoneAuth}
+                    disabled={loading}
                   >
                     <Phone className="w-5 h-5 mr-2" />
                     Continue with Phone
@@ -103,20 +190,42 @@ const Auth = () => {
                   </div>
                 </div>
 
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleSignIn} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="email">Email</Label>
                     <div className="relative">
                       <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input id="email" type="email" placeholder="you@example.com" className="pl-10" />
+                      <Input 
+                        id="email" 
+                        type="email" 
+                        placeholder="you@example.com" 
+                        className="pl-10" 
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        disabled={loading}
+                      />
                     </div>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="password">Password</Label>
-                    <Input id="password" type="password" placeholder="••••••••" />
+                    <Input 
+                      id="password" 
+                      type="password" 
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      disabled={loading}
+                    />
                   </div>
-                  <Button type="submit" variant="hero" className="w-full">
-                    Sign In
+                  <Button type="submit" variant="hero" className="w-full" disabled={loading}>
+                    {loading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Signing in...
+                      </>
+                    ) : (
+                      "Sign In"
+                    )}
                   </Button>
                 </form>
               </TabsContent>
@@ -128,6 +237,7 @@ const Auth = () => {
                     variant="outline" 
                     className="w-full"
                     onClick={handleGoogleAuth}
+                    disabled={loading}
                   >
                     <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
                       <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -141,6 +251,7 @@ const Auth = () => {
                     variant="outline" 
                     className="w-full"
                     onClick={handlePhoneAuth}
+                    disabled={loading}
                   >
                     <Phone className="w-5 h-5 mr-2" />
                     Continue with Phone
@@ -156,27 +267,54 @@ const Auth = () => {
                   </div>
                 </div>
 
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleSignUp} className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="firstName">First Name</Label>
-                      <Input id="firstName" placeholder="John" />
+                      <Input 
+                        id="firstName" 
+                        placeholder="John"
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        disabled={loading}
+                      />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="lastName">Last Name</Label>
-                      <Input id="lastName" placeholder="Doe" />
+                      <Input 
+                        id="lastName" 
+                        placeholder="Doe"
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        disabled={loading}
+                      />
                     </div>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="signupEmail">Email</Label>
                     <div className="relative">
                       <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input id="signupEmail" type="email" placeholder="you@example.com" className="pl-10" />
+                      <Input 
+                        id="signupEmail" 
+                        type="email" 
+                        placeholder="you@example.com" 
+                        className="pl-10"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        disabled={loading}
+                      />
                     </div>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="signupPassword">Password</Label>
-                    <Input id="signupPassword" type="password" placeholder="••••••••" />
+                    <Input 
+                      id="signupPassword" 
+                      type="password" 
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      disabled={loading}
+                    />
                   </div>
 
                   {/* ID Verification Notice */}
@@ -192,8 +330,15 @@ const Auth = () => {
                     </div>
                   </div>
 
-                  <Button type="submit" variant="hero" className="w-full">
-                    Create Account
+                  <Button type="submit" variant="hero" className="w-full" disabled={loading}>
+                    {loading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Creating account...
+                      </>
+                    ) : (
+                      "Create Account"
+                    )}
                   </Button>
                 </form>
 
