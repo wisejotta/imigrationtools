@@ -80,27 +80,176 @@ export type Database = {
         }
         Relationships: []
       }
+      parcel_requests: {
+        Row: {
+          created_at: string
+          delivery_address: string | null
+          delivery_location: string
+          desired_date: string
+          destination_airport: string
+          dimensions: string | null
+          id: string
+          item_category: string
+          item_description: string
+          notes: string | null
+          offered_price: number | null
+          origin_airport: string
+          pickup_address: string | null
+          pickup_location: string
+          status: Database["public"]["Enums"]["parcel_request_status"] | null
+          traveler_capacity_id: string | null
+          updated_at: string
+          user_id: string
+          weight_kg: number
+        }
+        Insert: {
+          created_at?: string
+          delivery_address?: string | null
+          delivery_location: string
+          desired_date: string
+          destination_airport: string
+          dimensions?: string | null
+          id?: string
+          item_category: string
+          item_description: string
+          notes?: string | null
+          offered_price?: number | null
+          origin_airport: string
+          pickup_address?: string | null
+          pickup_location: string
+          status?: Database["public"]["Enums"]["parcel_request_status"] | null
+          traveler_capacity_id?: string | null
+          updated_at?: string
+          user_id: string
+          weight_kg: number
+        }
+        Update: {
+          created_at?: string
+          delivery_address?: string | null
+          delivery_location?: string
+          desired_date?: string
+          destination_airport?: string
+          dimensions?: string | null
+          id?: string
+          item_category?: string
+          item_description?: string
+          notes?: string | null
+          offered_price?: number | null
+          origin_airport?: string
+          pickup_address?: string | null
+          pickup_location?: string
+          status?: Database["public"]["Enums"]["parcel_request_status"] | null
+          traveler_capacity_id?: string | null
+          updated_at?: string
+          user_id?: string
+          weight_kg?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parcel_requests_traveler_capacity_id_fkey"
+            columns: ["traveler_capacity_id"]
+            isOneToOne: false
+            referencedRelation: "traveler_capacity"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
           email: string
           full_name: string | null
           id: string
+          id_document_url: string | null
+          passport_url: string | null
+          phone: string | null
           updated_at: string
+          verification_status:
+            | Database["public"]["Enums"]["verification_status"]
+            | null
+          verified_at: string | null
         }
         Insert: {
           created_at?: string
           email: string
           full_name?: string | null
           id: string
+          id_document_url?: string | null
+          passport_url?: string | null
+          phone?: string | null
           updated_at?: string
+          verification_status?:
+            | Database["public"]["Enums"]["verification_status"]
+            | null
+          verified_at?: string | null
         }
         Update: {
           created_at?: string
           email?: string
           full_name?: string | null
           id?: string
+          id_document_url?: string | null
+          passport_url?: string | null
+          phone?: string | null
           updated_at?: string
+          verification_status?:
+            | Database["public"]["Enums"]["verification_status"]
+            | null
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
+      traveler_capacity: {
+        Row: {
+          airline: string
+          arrival_airport: string
+          capacity_type: Database["public"]["Enums"]["capacity_type"]
+          created_at: string
+          departure_airport: string
+          departure_date: string
+          flight_number: string | null
+          id: string
+          is_active: boolean | null
+          max_weight_kg: number | null
+          notes: string | null
+          price_per_kg: number | null
+          transit_airports: string[] | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          airline: string
+          arrival_airport: string
+          capacity_type: Database["public"]["Enums"]["capacity_type"]
+          created_at?: string
+          departure_airport: string
+          departure_date: string
+          flight_number?: string | null
+          id?: string
+          is_active?: boolean | null
+          max_weight_kg?: number | null
+          notes?: string | null
+          price_per_kg?: number | null
+          transit_airports?: string[] | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          airline?: string
+          arrival_airport?: string
+          capacity_type?: Database["public"]["Enums"]["capacity_type"]
+          created_at?: string
+          departure_airport?: string
+          departure_date?: string
+          flight_number?: string | null
+          id?: string
+          is_active?: boolean | null
+          max_weight_kg?: number | null
+          notes?: string | null
+          price_per_kg?: number | null
+          transit_airports?: string[] | null
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -141,6 +290,14 @@ export type Database = {
     Enums: {
       app_role: "admin" | "user"
       booking_status: "pending" | "paid" | "cancelled"
+      capacity_type: "two_suitcases" | "one_suitcase" | "parcels_only"
+      parcel_request_status:
+        | "pending"
+        | "matched"
+        | "in_transit"
+        | "delivered"
+        | "cancelled"
+      verification_status: "pending" | "verified" | "rejected"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -270,6 +427,15 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "user"],
       booking_status: ["pending", "paid", "cancelled"],
+      capacity_type: ["two_suitcases", "one_suitcase", "parcels_only"],
+      parcel_request_status: [
+        "pending",
+        "matched",
+        "in_transit",
+        "delivered",
+        "cancelled",
+      ],
+      verification_status: ["pending", "verified", "rejected"],
     },
   },
 } as const
