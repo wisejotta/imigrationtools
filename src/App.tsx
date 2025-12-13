@@ -12,8 +12,15 @@ import SendParcel from "./pages/SendParcel";
 import DummyBooking from "./pages/DummyBooking";
 import MyBookings from "./pages/MyBookings";
 import Admin from "./pages/Admin";
+import AdminVerification from "./pages/AdminVerification";
 import Auth from "./pages/Auth";
 import HowItWorksPage from "./pages/HowItWorksPage";
+import Profile from "./pages/Profile";
+import LogCapacity from "./pages/LogCapacity";
+import MyCapacity from "./pages/MyCapacity";
+import BrowseCapacity from "./pages/BrowseCapacity";
+import SendParcelRequest from "./pages/SendParcelRequest";
+import MyParcelRequests from "./pages/MyParcelRequests";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -53,8 +60,39 @@ const App = () => (
                 <Admin />
               </ProtectedRoute>
             } />
+            <Route path="/admin/verification" element={
+              <ProtectedRoute requireAdmin>
+                <AdminVerification />
+              </ProtectedRoute>
+            } />
             <Route path="/auth" element={<Auth />} />
             <Route path="/how-it-works" element={<HowItWorksPage />} />
+            <Route path="/profile" element={
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            } />
+            <Route path="/log-capacity" element={
+              <ProtectedRoute>
+                <LogCapacity />
+              </ProtectedRoute>
+            } />
+            <Route path="/my-capacity" element={
+              <ProtectedRoute>
+                <MyCapacity />
+              </ProtectedRoute>
+            } />
+            <Route path="/browse-capacity" element={<BrowseCapacity />} />
+            <Route path="/send-parcel-request" element={
+              <ProtectedRoute>
+                <SendParcelRequest />
+              </ProtectedRoute>
+            } />
+            <Route path="/my-parcel-requests" element={
+              <ProtectedRoute>
+                <MyParcelRequests />
+              </ProtectedRoute>
+            } />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
