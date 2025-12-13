@@ -3,7 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Download, CreditCard, Plane, ArrowRight, Edit2, Check, FileText, Clock, Luggage, MapPin } from "lucide-react";
+import { ArrowLeft, Download, CreditCard, Plane, ArrowRight, Edit2, Check, FileText, Clock, Luggage, MapPin, Loader2, Send } from "lucide-react";
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import Navbar from "./Navbar";
@@ -28,10 +28,10 @@ interface PassengerInfo {
 interface BookingPreviewProps {
   passengerInfo: PassengerInfo;
   flightLegs: FlightLeg[];
-  isPaid: boolean;
+  bookingRef: string;
   onBack: () => void;
-  onPayment: () => void;
-  onDownload: () => void;
+  onSubmit: () => Promise<void>;
+  isSubmitting: boolean;
   onUpdateFlightLeg: (id: string, field: keyof FlightLeg, value: string) => void;
   suggestedTransits: string[];
 }
@@ -50,26 +50,16 @@ interface EnhancedFlightDetails {
 const BookingPreview = ({
   passengerInfo,
   flightLegs,
-  isPaid,
+  bookingRef,
   onBack,
-  onPayment,
-  onDownload,
+  onSubmit,
+  isSubmitting,
   onUpdateFlightLeg,
   suggestedTransits,
 }: BookingPreviewProps) => {
   const [editingLeg, setEditingLeg] = useState<string | null>(null);
 
-  // Generate booking reference once
-  const bookingRef = useMemo(() => {
-    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    let result = "";
-    for (let i = 0; i < 6; i++) {
-      result += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    return result;
-  }, []);
-
-  // Generate enhanced flight details for paid version
+  // Generate enhanced flight details for display
   const enhancedDetails = useMemo(() => {
     const aircraftTypes = [
       "Boeing 777-300ER",
@@ -121,11 +111,11 @@ const BookingPreview = ({
     });
   };
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPreview = () => {
     try {
-      generateBookingPDF(passengerInfo, flightLegs, bookingRef, isPaid);
-      toast.success(isPaid ? "Your booking PDF has been downloaded!" : "Preview PDF downloaded with watermark");
-      onDownload();
+      const doc = generateBookingPDF(passengerInfo, flightLegs, bookingRef, false);
+      doc.save(`preview-${bookingRef}.pdf`);
+      toast.success("Preview PDF downloaded with watermark");
     } catch (error) {
       console.error("PDF generation error:", error);
       toast.error("Failed to generate PDF. Please try again.");
@@ -145,12 +135,12 @@ const BookingPreview = ({
               Back to Edit
             </Button>
             <div className="flex items-center gap-2">
-              <Badge variant={isPaid ? "default" : "secondary"} className="text-sm">
-                {isPaid ? "Payment Confirmed" : "Preview Mode"}
+              <Badge variant="secondary" className="text-sm">
+                Preview Mode
               </Badge>
-              <Button variant="outline" size="sm" onClick={handleDownloadPDF} className="gap-2">
+              <Button variant="outline" size="sm" onClick={handleDownloadPreview} className="gap-2">
                 <FileText className="w-4 h-4" />
-                {isPaid ? "Download PDF" : "Preview PDF"}
+                Preview PDF
               </Button>
             </div>
           </div>
@@ -158,20 +148,18 @@ const BookingPreview = ({
           {/* Booking Document */}
           <div className="relative">
             {/* Watermark Overlay */}
-            {!isPaid && (
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                <div className="rotate-[-30deg] opacity-20">
-                  <p className="text-6xl md:text-8xl font-bold text-primary tracking-widest">
-                    SAMPLE
-                  </p>
-                  <p className="text-2xl md:text-3xl font-medium text-primary text-center">
-                    NOT VALID FOR TRAVEL
-                  </p>
-                </div>
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+              <div className="rotate-[-30deg] opacity-20">
+                <p className="text-6xl md:text-8xl font-bold text-primary tracking-widest">
+                  SAMPLE
+                </p>
+                <p className="text-2xl md:text-3xl font-medium text-primary text-center">
+                  NOT VALID FOR TRAVEL
+                </p>
               </div>
-            )}
+            </div>
 
-            <Card className={`shadow-card overflow-hidden ${!isPaid ? "select-none" : ""}`}>
+            <Card className="shadow-card overflow-hidden select-none">
               {/* Document Header */}
               <div className="bg-gradient-hero p-6 text-primary-foreground">
                 <div className="flex items-center justify-between">
@@ -234,29 +222,22 @@ const BookingPreview = ({
                                   Connection
                                 </Badge>
                               )}
-                              {isPaid && (
-                                <Badge variant="secondary" className="text-xs font-mono">
-                                  {details.flightNumber}
-                                </Badge>
-                              )}
                             </div>
-                            {!isPaid && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setEditingLeg(editingLeg === leg.id ? null : leg.id)}
-                                className="h-8 px-2"
-                              >
-                                {editingLeg === leg.id ? (
-                                  <Check className="w-4 h-4 text-green-600" />
-                                ) : (
-                                  <Edit2 className="w-4 h-4" />
-                                )}
-                              </Button>
-                            )}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setEditingLeg(editingLeg === leg.id ? null : leg.id)}
+                              className="h-8 px-2"
+                            >
+                              {editingLeg === leg.id ? (
+                                <Check className="w-4 h-4 text-green-600" />
+                              ) : (
+                                <Edit2 className="w-4 h-4" />
+                              )}
+                            </Button>
                           </div>
 
-                          {editingLeg === leg.id && !isPaid ? (
+                          {editingLeg === leg.id ? (
                             <div className="space-y-4">
                               <div className="grid md:grid-cols-2 gap-4">
                                 <div className="space-y-2">
@@ -299,68 +280,23 @@ const BookingPreview = ({
                               </div>
                             </div>
                           ) : (
-                            <>
-                              <div className="flex items-center gap-4">
-                                <div className="flex-1">
-                                  <p className="text-xs text-muted-foreground mb-1">Departure</p>
-                                  <p className="font-semibold text-lg text-foreground">{leg.from}</p>
-                                  <p className="text-sm text-muted-foreground">{formatDate(leg.date)}</p>
-                                  {isPaid && (
-                                    <p className="text-primary font-bold text-lg mt-1">{details.departureTime}</p>
-                                  )}
-                                </div>
-                                <div className="flex flex-col items-center px-4">
-                                  <Plane className="w-5 h-5 text-primary rotate-90 mb-1" />
-                                  <div className="w-16 h-px bg-border" />
-                                  <p className="text-xs text-muted-foreground mt-1">{leg.airline}</p>
-                                  {isPaid && (
-                                    <p className="text-xs text-muted-foreground">{details.duration}</p>
-                                  )}
-                                </div>
-                                <div className="flex-1 text-right">
-                                  <p className="text-xs text-muted-foreground mb-1">Arrival</p>
-                                  <p className="font-semibold text-lg text-foreground">{leg.to}</p>
-                                  <p className="text-sm text-muted-foreground">{formatDate(leg.date)}</p>
-                                  {isPaid && (
-                                    <p className="text-primary font-bold text-lg mt-1">{details.arrivalTime}</p>
-                                  )}
-                                </div>
+                            <div className="flex items-center gap-4">
+                              <div className="flex-1">
+                                <p className="text-xs text-muted-foreground mb-1">Departure</p>
+                                <p className="font-semibold text-lg text-foreground">{leg.from}</p>
+                                <p className="text-sm text-muted-foreground">{formatDate(leg.date)}</p>
                               </div>
-
-                              {/* Enhanced details for paid version */}
-                              {isPaid && (
-                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 pt-4 border-t border-border/50">
-                                  <div className="flex items-center gap-2">
-                                    <Plane className="w-4 h-4 text-muted-foreground" />
-                                    <div>
-                                      <p className="text-xs text-muted-foreground">Aircraft</p>
-                                      <p className="text-sm font-medium">{details.aircraft}</p>
-                                    </div>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <MapPin className="w-4 h-4 text-muted-foreground" />
-                                    <div>
-                                      <p className="text-xs text-muted-foreground">Terminal/Gate</p>
-                                      <p className="text-sm font-medium">{details.terminal} / {details.gate}</p>
-                                    </div>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <Clock className="w-4 h-4 text-muted-foreground" />
-                                    <div>
-                                      <p className="text-xs text-muted-foreground">Seat</p>
-                                      <p className="text-sm font-medium">{details.seatNumber}</p>
-                                    </div>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <Luggage className="w-4 h-4 text-muted-foreground" />
-                                    <div>
-                                      <p className="text-xs text-muted-foreground">Baggage</p>
-                                      <p className="text-sm font-medium">23kg + 7kg</p>
-                                    </div>
-                                  </div>
-                                </div>
-                              )}
-                            </>
+                              <div className="flex flex-col items-center px-4">
+                                <Plane className="w-5 h-5 text-primary rotate-90 mb-1" />
+                                <div className="w-16 h-px bg-border" />
+                                <p className="text-xs text-muted-foreground mt-1">{leg.airline}</p>
+                              </div>
+                              <div className="flex-1 text-right">
+                                <p className="text-xs text-muted-foreground mb-1">Arrival</p>
+                                <p className="font-semibold text-lg text-foreground">{leg.to}</p>
+                                <p className="text-sm text-muted-foreground">{formatDate(leg.date)}</p>
+                              </div>
+                            </div>
                           )}
                         </div>
 
@@ -391,69 +327,53 @@ const BookingPreview = ({
             </Card>
           </div>
 
-          {/* Payment Section */}
+          {/* Submit Section */}
           <Card className="mt-8 shadow-card">
             <CardContent className="p-6">
-              {!isPaid ? (
-                <div className="space-y-4">
-                  <h3 className="font-semibold text-foreground flex items-center gap-2">
-                    <CreditCard className="w-5 h-5 text-primary" />
-                    Payment Instructions
-                  </h3>
-                  <div className="p-4 rounded-lg bg-muted/50 border border-border">
-                    <p className="text-sm text-muted-foreground mb-3">
-                      To receive your clean booking document without watermark 
-                      <span className="font-bold text-foreground"> (includes flight times, seat numbers, terminals & more)</span>, 
-                      please make payment of 
-                      <span className="font-bold text-foreground"> $15 </span> 
-                      to the following account:
-                    </p>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Bank Name:</span>
-                        <span className="font-medium text-foreground">First Bank Nigeria</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Account Name:</span>
-                        <span className="font-medium text-foreground">CarryMate Services</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Account Number:</span>
-                        <span className="font-mono font-medium text-foreground">1234567890</span>
-                      </div>
+              <div className="space-y-4">
+                <h3 className="font-semibold text-foreground flex items-center gap-2">
+                  <CreditCard className="w-5 h-5 text-primary" />
+                  Submit Your Booking Request
+                </h3>
+                <div className="p-4 rounded-lg bg-muted/50 border border-border">
+                  <p className="text-sm text-muted-foreground mb-3">
+                    To receive your clean booking document without watermark 
+                    <span className="font-bold text-foreground"> (includes flight times, seat numbers, terminals & more)</span>, 
+                    please submit your request. You will receive a 
+                    <span className="font-bold text-foreground"> Yoco payment link </span>
+                    via email.
+                  </p>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Service Fee:</span>
+                      <span className="font-bold text-foreground">$15</span>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-4">
-                      After payment, click the button below or contact support with your booking reference.
-                    </p>
-                  </div>
-                  <div className="flex gap-3">
-                    <Button variant="outline" onClick={handleDownloadPDF} className="flex-1 gap-2">
-                      <FileText className="w-4 h-4" />
-                      Download Preview (with watermark)
-                    </Button>
-                    <Button onClick={onPayment} className="flex-1 gap-2">
-                      <CreditCard className="w-4 h-4" />
-                      I Have Made Payment
-                    </Button>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Delivery:</span>
+                      <span className="font-medium text-foreground">Email + Download after payment</span>
+                    </div>
                   </div>
                 </div>
-              ) : (
-                <div className="text-center space-y-4">
-                  <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto">
-                    <Check className="w-8 h-8 text-green-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-foreground text-lg">Payment Confirmed!</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Your full booking document with all details is ready for download.
-                    </p>
-                  </div>
-                  <Button onClick={handleDownloadPDF} size="lg" className="gap-2">
-                    <Download className="w-5 h-5" />
-                    Download Full Booking PDF
+                <div className="flex gap-3">
+                  <Button variant="outline" onClick={handleDownloadPreview} className="flex-1 gap-2">
+                    <FileText className="w-4 h-4" />
+                    Download Preview (watermarked)
+                  </Button>
+                  <Button onClick={onSubmit} disabled={isSubmitting} className="flex-1 gap-2">
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Submitting...
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-4 h-4" />
+                        Submit Booking Request
+                      </>
+                    )}
                   </Button>
                 </div>
-              )}
+              </div>
             </CardContent>
           </Card>
         </div>
