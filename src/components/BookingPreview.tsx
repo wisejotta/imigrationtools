@@ -345,8 +345,18 @@ const BookingPreview = ({
                   </p>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Service Fee:</span>
-                      <span className="font-bold text-foreground">$15</span>
+                      <span className="text-muted-foreground">Base Fee (1 leg):</span>
+                      <span className="font-medium text-foreground">R230</span>
+                    </div>
+                    {flightLegs.length > 1 && (
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Additional Legs ({flightLegs.length - 1} × R75):</span>
+                        <span className="font-medium text-foreground">R{(flightLegs.length - 1) * 75}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between border-t border-border pt-2">
+                      <span className="text-muted-foreground">Total:</span>
+                      <span className="font-bold text-foreground">R{230 + (flightLegs.length - 1) * 75}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Delivery:</span>
