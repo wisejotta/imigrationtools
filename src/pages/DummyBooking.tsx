@@ -1,4 +1,5 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -6,12 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plane, Plus, Trash2, Eye, CreditCard, ArrowRight } from "lucide-react";
+import { Plane, Plus, Trash2, Eye, CreditCard, ArrowRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import BookingPreview from "@/components/BookingPreview";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { 
-  airports, 
-  airlines, 
   searchAirports, 
   searchAirlines, 
   popularTransitHubs,
@@ -47,6 +48,8 @@ interface PassengerInfo {
 }
 
 const DummyBooking = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [passengerInfo, setPassengerInfo] = useState<PassengerInfo>({
     fullName: "",
     passportNumber: "",
@@ -58,7 +61,8 @@ const DummyBooking = () => {
   ]);
 
   const [showPreview, setShowPreview] = useState(false);
-  const [isPaid, setIsPaid] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [bookingRef, setBookingRef] = useState("");
 
   // Popover states for autocomplete
   const [openPopovers, setOpenPopovers] = useState<Record<string, boolean>>({});
@@ -109,18 +113,74 @@ const DummyBooking = () => {
       toast.error("Please fill in all required fields");
       return;
     }
+    // Generate booking reference
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let ref = "";
+    for (let i = 0; i < 6; i++) {
+      ref += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    setBookingRef(ref);
     setShowPreview(true);
   };
 
-  const handlePayment = () => {
-    toast.success("Payment instructions sent! Check the details below.", {
-      description: "Once payment is confirmed, you can download your booking.",
-    });
-    setIsPaid(true);
-  };
+  const handleSubmitBooking = async () => {
+    if (!user) {
+      toast.error("Please sign in to submit a booking");
+      return;
+    }
 
-  const handleDownload = () => {
-    // Download is handled in BookingPreview component
+    setIsSubmitting(true);
+    try {
+      const firstLeg = flightLegs[0];
+      const transitAirports = flightLegs.length > 1 
+        ? flightLegs.slice(1).map(leg => leg.from) 
+        : null;
+
+      const bookingData = {
+        passengerInfo,
+        flightLegs,
+        passportNumber: passengerInfo.passportNumber,
+        nationality: passengerInfo.nationality,
+      };
+
+      const { error } = await supabase.from('booking_requests').insert({
+        user_id: user.id,
+        booking_reference: bookingRef,
+        passenger_name: passengerInfo.fullName,
+        passenger_email: user.email || '',
+        passport_number: passengerInfo.passportNumber,
+        nationality: passengerInfo.nationality,
+        departure_airport: firstLeg.from,
+        arrival_airport: flightLegs[flightLegs.length - 1].to,
+        departure_date: firstLeg.date,
+        airline: firstLeg.airline,
+        flight_number: `${firstLeg.airline.substring(0, 2).toUpperCase()}${Math.floor(Math.random() * 9000) + 1000}`,
+        transit_airports: transitAirports,
+        booking_data: bookingData,
+      });
+
+      if (error) throw error;
+
+      // Notify admin
+      await supabase.functions.invoke('notify-admin', {
+        body: {
+          type: 'new_booking',
+          bookingReference: bookingRef,
+          passengerName: passengerInfo.fullName,
+          passengerEmail: user.email,
+          route: `${firstLeg.from} → ${flightLegs[flightLegs.length - 1].to}`,
+          departureDate: firstLeg.date,
+        }
+      });
+
+      toast.success("Booking request submitted! You'll receive a payment link via email shortly.");
+      navigate('/my-bookings');
+    } catch (error: any) {
+      console.error('Error submitting booking:', error);
+      toast.error(error.message || 'Failed to submit booking');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const togglePopover = (key: string, open: boolean) => {
@@ -132,10 +192,10 @@ const DummyBooking = () => {
       <BookingPreview
         passengerInfo={passengerInfo}
         flightLegs={flightLegs}
-        isPaid={isPaid}
+        bookingRef={bookingRef}
         onBack={() => setShowPreview(false)}
-        onPayment={handlePayment}
-        onDownload={handleDownload}
+        onSubmit={handleSubmitBooking}
+        isSubmitting={isSubmitting}
         onUpdateFlightLeg={updateFlightLeg}
         suggestedTransits={popularTransitHubs.map(h => formatAirportDisplay(h))}
       />

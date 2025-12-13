@@ -99,7 +99,7 @@ export const generateBookingPDF = (
   flightLegs: FlightLeg[],
   bookingRef: string,
   isPaid: boolean
-): void => {
+): jsPDF => {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 20;
@@ -347,9 +347,6 @@ export const generateBookingPDF = (
   yPos += 5;
   addText("It is not a valid ticket for travel. Actual bookings must be made through the airline.", margin, yPos, { fontSize: 8, color: mutedColor, align: 'center' });
 
-  // Save the PDF
-  const filename = isPaid 
-    ? `CarryMate_Booking_${bookingRef}.pdf` 
-    : `CarryMate_Preview_${bookingRef}.pdf`;
-  doc.save(filename);
+  // Return the PDF document
+  return doc;
 };
