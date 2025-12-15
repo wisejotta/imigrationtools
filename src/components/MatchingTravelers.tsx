@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Loader2, Plane, Calendar, Weight, MessageCircle } from "lucide-react";
 import { format, parseISO, differenceInDays } from "date-fns";
+import MessageThread from "./MessageThread";
 
 interface TravelerCapacity {
   id: string;
@@ -24,6 +26,7 @@ interface MatchingTravelersProps {
   originAirport: string;
   destinationAirport: string;
   desiredDate: string;
+  parcelRequestId?: string;
   onSelect?: (capacity: TravelerCapacity) => void;
 }
 
@@ -31,10 +34,12 @@ const MatchingTravelers = ({
   originAirport, 
   destinationAirport, 
   desiredDate,
+  parcelRequestId,
   onSelect 
 }: MatchingTravelersProps) => {
   const [travelers, setTravelers] = useState<TravelerCapacity[]>([]);
   const [loading, setLoading] = useState(true);
+  const [openChatId, setOpenChatId] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -186,6 +191,24 @@ const MatchingTravelers = ({
                   <MessageCircle className="w-4 h-4 mr-1" />
                   Select
                 </Button>
+              )}
+
+              {parcelRequestId && (
+                <Dialog open={openChatId === traveler.id} onOpenChange={(open) => setOpenChatId(open ? traveler.id : null)}>
+                  <DialogTrigger asChild>
+                    <Button size="sm" variant="outline">
+                      <MessageCircle className="w-4 h-4 mr-1" />
+                      Message
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-md p-0">
+                    <MessageThread
+                      parcelRequestId={parcelRequestId}
+                      recipientId={traveler.user_id}
+                      recipientName={traveler.airline + " Traveler"}
+                    />
+                  </DialogContent>
+                </Dialog>
               )}
             </div>
           </CardContent>

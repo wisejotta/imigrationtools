@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Plane, Menu, X, User, LogOut, ChevronDown } from "lucide-react";
+import { Plane, Menu, X, User, LogOut, ChevronDown, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -24,6 +24,7 @@ const Navbar = () => {
 
   const userLinks = [
     { to: "/dashboard", label: "Dashboard" },
+    { to: "/messages", label: "Messages" },
     { to: "/profile", label: "My Profile" },
     { to: "/log-capacity", label: "Log Capacity" },
     { to: "/my-capacity", label: "My Capacity" },
