@@ -80,6 +80,44 @@ export type Database = {
         }
         Relationships: []
       }
+      messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          is_read: boolean
+          parcel_request_id: string
+          recipient_id: string
+          sender_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          parcel_request_id: string
+          recipient_id: string
+          sender_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          parcel_request_id?: string
+          recipient_id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_parcel_request_id_fkey"
+            columns: ["parcel_request_id"]
+            isOneToOne: false
+            referencedRelation: "parcel_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       parcel_requests: {
         Row: {
           created_at: string

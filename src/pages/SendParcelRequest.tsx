@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { Loader2, Package, Check, ChevronsUpDown, Calendar, Home, Plane } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import MatchingTravelers from '@/components/MatchingTravelers';
 import { airports } from '@/data/flightData';
 import { cn } from '@/lib/utils';
 
@@ -219,6 +220,17 @@ const SendParcelRequest = () => {
                     />
                   </div>
                 </div>
+
+                {/* Matching Travelers */}
+                {originAirport && destinationAirport && desiredDate && (
+                  <div className="pt-4 border-t">
+                    <MatchingTravelers
+                      originAirport={originAirport}
+                      destinationAirport={destinationAirport}
+                      desiredDate={desiredDate}
+                    />
+                  </div>
+                )}
               </CardContent>
             </Card>
 
