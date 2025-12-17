@@ -118,20 +118,76 @@ export type Database = {
           },
         ]
       }
+      parcel_payments: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          currency: string
+          id: string
+          paid_at: string | null
+          parcel_request_id: string
+          released_at: string | null
+          sender_id: string
+          status: string
+          stripe_payment_intent_id: string | null
+          traveler_id: string
+          updated_at: string
+        }
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          currency?: string
+          id?: string
+          paid_at?: string | null
+          parcel_request_id: string
+          released_at?: string | null
+          sender_id: string
+          status?: string
+          stripe_payment_intent_id?: string | null
+          traveler_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          paid_at?: string | null
+          parcel_request_id?: string
+          released_at?: string | null
+          sender_id?: string
+          status?: string
+          stripe_payment_intent_id?: string | null
+          traveler_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parcel_payments_parcel_request_id_fkey"
+            columns: ["parcel_request_id"]
+            isOneToOne: false
+            referencedRelation: "parcel_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       parcel_requests: {
         Row: {
           created_at: string
+          delivered_at: string | null
           delivery_address: string | null
           delivery_location: string
           desired_date: string
           destination_airport: string
           dimensions: string | null
           id: string
+          in_transit_at: string | null
           item_category: string
           item_description: string
           notes: string | null
           offered_price: number | null
           origin_airport: string
+          picked_up_at: string | null
           pickup_address: string | null
           pickup_location: string
           status: Database["public"]["Enums"]["parcel_request_status"] | null
@@ -142,17 +198,20 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          delivered_at?: string | null
           delivery_address?: string | null
           delivery_location: string
           desired_date: string
           destination_airport: string
           dimensions?: string | null
           id?: string
+          in_transit_at?: string | null
           item_category: string
           item_description: string
           notes?: string | null
           offered_price?: number | null
           origin_airport: string
+          picked_up_at?: string | null
           pickup_address?: string | null
           pickup_location: string
           status?: Database["public"]["Enums"]["parcel_request_status"] | null
@@ -163,17 +222,20 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          delivered_at?: string | null
           delivery_address?: string | null
           delivery_location?: string
           desired_date?: string
           destination_airport?: string
           dimensions?: string | null
           id?: string
+          in_transit_at?: string | null
           item_category?: string
           item_description?: string
           notes?: string | null
           offered_price?: number | null
           origin_airport?: string
+          picked_up_at?: string | null
           pickup_address?: string | null
           pickup_location?: string
           status?: Database["public"]["Enums"]["parcel_request_status"] | null
@@ -236,6 +298,44 @@ export type Database = {
           verified_at?: string | null
         }
         Relationships: []
+      }
+      reviews: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: string
+          parcel_request_id: string
+          rating: number
+          reviewed_user_id: string
+          reviewer_id: string
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          parcel_request_id: string
+          rating: number
+          reviewed_user_id: string
+          reviewer_id: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          parcel_request_id?: string
+          rating?: number
+          reviewed_user_id?: string
+          reviewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_parcel_request_id_fkey"
+            columns: ["parcel_request_id"]
+            isOneToOne: false
+            referencedRelation: "parcel_requests"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       traveler_capacity: {
         Row: {
