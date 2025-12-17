@@ -28,6 +28,7 @@ const Navbar = () => {
     { to: "/profile", label: "My Profile" },
     { to: "/log-capacity", label: "Log Capacity" },
     { to: "/my-capacity", label: "My Capacity" },
+    { to: "/my-deliveries", label: "My Deliveries" },
     { to: "/my-parcel-requests", label: "My Parcel Requests" },
     { to: "/my-bookings", label: "My Bookings" },
   ];
@@ -35,6 +36,7 @@ const Navbar = () => {
   const adminLinks = [
     { to: "/admin", label: "Booking Requests" },
     { to: "/admin/verification", label: "User Verification" },
+    { to: "/admin/analytics", label: "Analytics" },
   ];
 
   return (

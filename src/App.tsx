@@ -14,6 +14,7 @@ import DummyBooking from "./pages/DummyBooking";
 import MyBookings from "./pages/MyBookings";
 import Admin from "./pages/Admin";
 import AdminVerification from "./pages/AdminVerification";
+import AdminAnalytics from "./pages/AdminAnalytics";
 import Auth from "./pages/Auth";
 import HowItWorksPage from "./pages/HowItWorksPage";
 import Profile from "./pages/Profile";
@@ -22,6 +23,7 @@ import MyCapacity from "./pages/MyCapacity";
 import BrowseCapacity from "./pages/BrowseCapacity";
 import SendParcelRequest from "./pages/SendParcelRequest";
 import MyParcelRequests from "./pages/MyParcelRequests";
+import MyDeliveries from "./pages/MyDeliveries";
 import Dashboard from "./pages/Dashboard";
 import Messages from "./pages/Messages";
 import NotFound from "./pages/NotFound";
@@ -69,6 +71,11 @@ const App = () => (
                 <AdminVerification />
               </ProtectedRoute>
             } />
+            <Route path="/admin/analytics" element={
+              <ProtectedRoute requireAdmin>
+                <AdminAnalytics />
+              </ProtectedRoute>
+            } />
             <Route path="/auth" element={<Auth />} />
             <Route path="/how-it-works" element={<HowItWorksPage />} />
             <Route path="/profile" element={
@@ -95,6 +102,11 @@ const App = () => (
             <Route path="/my-parcel-requests" element={
               <ProtectedRoute>
                 <MyParcelRequests />
+              </ProtectedRoute>
+            } />
+            <Route path="/my-deliveries" element={
+              <ProtectedRoute>
+                <MyDeliveries />
               </ProtectedRoute>
             } />
             <Route path="/dashboard" element={
