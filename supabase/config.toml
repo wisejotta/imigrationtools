@@ -8,3 +8,9 @@ verify_jwt = false
 
 [functions.send-verification-status]
 verify_jwt = false
+
+[functions.send-parcel-payment-confirmation]
+verify_jwt = false
+
+[functions.notify-parcel-payment]
+verify_jwt = false

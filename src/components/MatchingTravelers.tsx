@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { Loader2, Plane, Calendar, Weight, MessageCircle } from "lucide-react";
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Loader2, Plane, Calendar, Weight, MessageCircle, CreditCard } from "lucide-react";
 import { format, parseISO, differenceInDays } from "date-fns";
 import MessageThread from "./MessageThread";
 
@@ -27,7 +28,11 @@ interface MatchingTravelersProps {
   destinationAirport: string;
   desiredDate: string;
   parcelRequestId?: string;
+  parcelWeight?: number;
+  parcelDescription?: string;
+  parcelCategory?: string;
   onSelect?: (capacity: TravelerCapacity) => void;
+  onPaymentRequested?: () => void;
 }
 
 const MatchingTravelers = ({ 
@@ -35,11 +40,18 @@ const MatchingTravelers = ({
   destinationAirport, 
   desiredDate,
   parcelRequestId,
-  onSelect 
+  parcelWeight,
+  parcelDescription,
+  parcelCategory,
+  onSelect,
+  onPaymentRequested 
 }: MatchingTravelersProps) => {
+  const { user } = useAuth();
   const [travelers, setTravelers] = useState<TravelerCapacity[]>([]);
   const [loading, setLoading] = useState(true);
   const [openChatId, setOpenChatId] = useState<string | null>(null);
+  const [bookingTravelerId, setBookingTravelerId] = useState<string | null>(null);
+  const [processingPayment, setProcessingPayment] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -78,6 +90,98 @@ const MatchingTravelers = ({
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const calculatePrice = (traveler: TravelerCapacity) => {
+    if (traveler.price_per_kg && parcelWeight) {
+      return Math.round(traveler.price_per_kg * parcelWeight * 100); // cents
+    }
+    // Default minimum price
+    return 15000; // R150 in cents
+  };
+
+  const handleBookAndPay = async (traveler: TravelerCapacity) => {
+    if (!user || !parcelRequestId) {
+      toast({
+        title: "Error",
+        description: "Please sign in and create a parcel request first",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setProcessingPayment(true);
+    try {
+      const amountCents = calculatePrice(traveler);
+
+      // Get sender profile for notification
+      const { data: senderProfile } = await supabase
+        .from('profiles')
+        .select('full_name, email')
+        .eq('id', user.id)
+        .single();
+
+      // Get traveler profile for notification
+      const { data: travelerProfile } = await supabase
+        .from('profiles')
+        .select('full_name, email')
+        .eq('id', traveler.user_id)
+        .single();
+
+      // Create payment record
+      const { error: paymentError } = await supabase
+        .from('parcel_payments')
+        .insert({
+          parcel_request_id: parcelRequestId,
+          sender_id: user.id,
+          traveler_id: traveler.user_id,
+          amount_cents: amountCents,
+          currency: 'zar',
+          status: 'pending',
+        });
+
+      if (paymentError) throw paymentError;
+
+      // Update parcel request with traveler capacity
+      const { error: updateError } = await supabase
+        .from('parcel_requests')
+        .update({ traveler_capacity_id: traveler.id })
+        .eq('id', parcelRequestId);
+
+      if (updateError) throw updateError;
+
+      // Notify admin
+      await supabase.functions.invoke('notify-parcel-payment', {
+        body: {
+          senderName: senderProfile?.full_name || 'Unknown Sender',
+          senderEmail: senderProfile?.email || user.email,
+          travelerName: travelerProfile?.full_name || 'Unknown Traveler',
+          route: `${originAirport} → ${destinationAirport}`,
+          itemDescription: parcelDescription || 'Parcel',
+          itemCategory: parcelCategory || 'Other',
+          weightKg: parcelWeight || 0,
+          amount: (amountCents / 100).toFixed(2),
+          currency: 'ZAR',
+        }
+      });
+
+      toast({
+        title: "Booking Request Sent!",
+        description: "Admin will send you a payment link shortly. Check your email.",
+      });
+
+      setBookingTravelerId(null);
+      onPaymentRequested?.();
+    } catch (error: any) {
+      console.error('Error creating payment:', error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create booking request",
+        variant: "destructive",
+      });
+    } finally {
+      setProcessingPayment(false);
     }
   };
 
@@ -173,6 +277,11 @@ const MatchingTravelers = ({
                   <p className="text-sm mt-2">
                     <span className="text-muted-foreground">Price:</span>{" "}
                     <span className="font-medium">R{traveler.price_per_kg}/kg</span>
+                    {parcelWeight && (
+                      <span className="text-primary font-bold ml-2">
+                        = R{(traveler.price_per_kg * parcelWeight).toFixed(0)} total
+                      </span>
+                    )}
                   </p>
                 )}
 
@@ -183,33 +292,88 @@ const MatchingTravelers = ({
                 )}
               </div>
 
-              {onSelect && (
-                <Button 
-                  size="sm" 
-                  onClick={() => onSelect(traveler)}
-                >
-                  <MessageCircle className="w-4 h-4 mr-1" />
-                  Select
-                </Button>
-              )}
+              <div className="flex flex-col gap-2">
+                {onSelect && (
+                  <Button 
+                    size="sm" 
+                    onClick={() => onSelect(traveler)}
+                  >
+                    <MessageCircle className="w-4 h-4 mr-1" />
+                    Select
+                  </Button>
+                )}
 
-              {parcelRequestId && (
-                <Dialog open={openChatId === traveler.id} onOpenChange={(open) => setOpenChatId(open ? traveler.id : null)}>
-                  <DialogTrigger asChild>
-                    <Button size="sm" variant="outline">
-                      <MessageCircle className="w-4 h-4 mr-1" />
-                      Message
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="sm:max-w-md p-0">
-                    <MessageThread
-                      parcelRequestId={parcelRequestId}
-                      recipientId={traveler.user_id}
-                      recipientName={traveler.airline + " Traveler"}
-                    />
-                  </DialogContent>
-                </Dialog>
-              )}
+                {parcelRequestId && (
+                  <>
+                    <Dialog open={openChatId === traveler.id} onOpenChange={(open) => setOpenChatId(open ? traveler.id : null)}>
+                      <DialogTrigger asChild>
+                        <Button size="sm" variant="outline">
+                          <MessageCircle className="w-4 h-4 mr-1" />
+                          Message
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="sm:max-w-md p-0">
+                        <MessageThread
+                          parcelRequestId={parcelRequestId}
+                          recipientId={traveler.user_id}
+                          recipientName={traveler.airline + " Traveler"}
+                        />
+                      </DialogContent>
+                    </Dialog>
+
+                    <Dialog open={bookingTravelerId === traveler.id} onOpenChange={(open) => setBookingTravelerId(open ? traveler.id : null)}>
+                      <DialogTrigger asChild>
+                        <Button size="sm">
+                          <CreditCard className="w-4 h-4 mr-1" />
+                          Book & Pay
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Confirm Booking</DialogTitle>
+                          <DialogDescription>
+                            You're about to request a booking with this traveler
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4 py-4">
+                          <div className="bg-muted rounded-lg p-4">
+                            <p className="font-medium">{traveler.airline}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {originAirport} → {destinationAirport}
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              {format(parseISO(traveler.departure_date), "MMMM d, yyyy")}
+                            </p>
+                          </div>
+                          <div className="bg-primary/10 rounded-lg p-4">
+                            <p className="text-sm text-muted-foreground">Total Amount</p>
+                            <p className="text-2xl font-bold text-primary">
+                              R{(calculatePrice(traveler) / 100).toFixed(2)}
+                            </p>
+                            {parcelWeight && traveler.price_per_kg && (
+                              <p className="text-xs text-muted-foreground">
+                                {parcelWeight}kg × R{traveler.price_per_kg}/kg
+                              </p>
+                            )}
+                          </div>
+                          <p className="text-sm text-muted-foreground">
+                            After submitting, you'll receive a payment link via email. Payment is held securely until delivery is confirmed.
+                          </p>
+                        </div>
+                        <DialogFooter>
+                          <Button variant="outline" onClick={() => setBookingTravelerId(null)}>
+                            Cancel
+                          </Button>
+                          <Button onClick={() => handleBookAndPay(traveler)} disabled={processingPayment}>
+                            {processingPayment && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                            Request Booking
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                  </>
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>

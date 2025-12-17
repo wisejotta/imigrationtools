@@ -13,6 +13,7 @@ import Footer from '@/components/Footer';
 import ParcelStatusWorkflow from '@/components/ParcelStatusWorkflow';
 import ReviewForm from '@/components/ReviewForm';
 import MessageThread from '@/components/MessageThread';
+import MatchingTravelers from '@/components/MatchingTravelers';
 
 interface ParcelRequest {
   id: string;
@@ -276,9 +277,26 @@ const MyParcelRequests = () => {
                       </div>
                     )}
 
+                    {/* Find Travelers for pending requests */}
+                    {request.status === 'pending' && !request.traveler_capacity_id && (
+                      <div className="mt-4 pt-4 border-t">
+                        <h4 className="font-medium mb-3">Find a Traveler</h4>
+                        <MatchingTravelers
+                          originAirport={request.origin_airport}
+                          destinationAirport={request.destination_airport}
+                          desiredDate={request.desired_date}
+                          parcelRequestId={request.id}
+                          parcelWeight={request.weight_kg}
+                          parcelDescription={request.item_description}
+                          parcelCategory={request.item_category}
+                          onPaymentRequested={fetchRequests}
+                        />
+                      </div>
+                    )}
+
                     {/* Actions */}
                     <div className="mt-4 pt-4 border-t flex gap-2 flex-wrap">
-                      {request.status === 'pending' && (
+                      {request.status === 'pending' && !request.traveler_capacity_id && (
                         <Button
                           variant="outline"
                           size="sm"
