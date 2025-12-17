@@ -35,6 +35,7 @@ const Navbar = () => {
 
   const adminLinks = [
     { to: "/admin", label: "Booking Requests" },
+    { to: "/admin/parcel-payments", label: "Parcel Payments" },
     { to: "/admin/verification", label: "User Verification" },
     { to: "/admin/analytics", label: "Analytics" },
   ];

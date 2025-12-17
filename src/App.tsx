@@ -15,6 +15,7 @@ import MyBookings from "./pages/MyBookings";
 import Admin from "./pages/Admin";
 import AdminVerification from "./pages/AdminVerification";
 import AdminAnalytics from "./pages/AdminAnalytics";
+import AdminParcelPayments from "./pages/AdminParcelPayments";
 import Auth from "./pages/Auth";
 import HowItWorksPage from "./pages/HowItWorksPage";
 import Profile from "./pages/Profile";
@@ -74,6 +75,11 @@ const App = () => (
             <Route path="/admin/analytics" element={
               <ProtectedRoute requireAdmin>
                 <AdminAnalytics />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/parcel-payments" element={
+              <ProtectedRoute requireAdmin>
+                <AdminParcelPayments />
               </ProtectedRoute>
             } />
             <Route path="/auth" element={<Auth />} />

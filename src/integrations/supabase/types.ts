@@ -126,6 +126,7 @@ export type Database = {
           id: string
           paid_at: string | null
           parcel_request_id: string
+          payment_link: string | null
           released_at: string | null
           sender_id: string
           status: string
@@ -140,6 +141,7 @@ export type Database = {
           id?: string
           paid_at?: string | null
           parcel_request_id: string
+          payment_link?: string | null
           released_at?: string | null
           sender_id: string
           status?: string
@@ -154,6 +156,7 @@ export type Database = {
           id?: string
           paid_at?: string | null
           parcel_request_id?: string
+          payment_link?: string | null
           released_at?: string | null
           sender_id?: string
           status?: string
