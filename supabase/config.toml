@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.notify-parcel-payment]
 verify_jwt = false
+
+[functions.send-payment-link]
+verify_jwt = false

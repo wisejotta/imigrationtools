@@ -102,13 +102,14 @@ const AdminParcelPayments = () => {
     }
   };
 
-  const updatePaymentLink = async (paymentId: string) => {
+  const updatePaymentLink = async (paymentId: string, payment: ParcelPayment) => {
     const link = paymentLinks[paymentId];
     if (!link) {
       toast.error('Please enter a payment link');
       return;
     }
 
+    setProcessingId(paymentId);
     try {
       const { error } = await supabase
         .from('parcel_payments')
@@ -116,12 +117,34 @@ const AdminParcelPayments = () => {
         .eq('id', paymentId);
 
       if (error) throw error;
+
+      // Send email to sender with payment link
+      if (payment.sender_profile?.email) {
+        await supabase.functions.invoke('send-payment-link', {
+          body: {
+            senderName: payment.sender_profile.full_name || 'Customer',
+            senderEmail: payment.sender_profile.email,
+            travelerName: payment.traveler_profile?.full_name || 'Traveler',
+            route: payment.parcel_request 
+              ? `${payment.parcel_request.origin_airport} → ${payment.parcel_request.destination_airport}`
+              : 'N/A',
+            itemDescription: payment.parcel_request?.item_description || 'Parcel',
+            amount: (payment.amount_cents / 100).toFixed(2),
+            currency: payment.currency.toUpperCase(),
+            paymentLink: link,
+          }
+        });
+        toast.success('Payment link saved and sender notified via email!');
+      } else {
+        toast.success('Payment link saved (no email sent - sender email not found)');
+      }
       
-      toast.success('Payment link saved');
       fetchPayments();
     } catch (error) {
       console.error('Error updating payment link:', error);
       toast.error('Failed to save payment link');
+    } finally {
+      setProcessingId(null);
     }
   };
 
@@ -327,8 +350,15 @@ const AdminParcelPayments = () => {
                           onChange={(e) => setPaymentLinks({ ...paymentLinks, [payment.id]: e.target.value })}
                           className="flex-1"
                         />
-                        <Button variant="outline" onClick={() => updatePaymentLink(payment.id)}>
-                          Save Link
+                        <Button 
+                          variant="outline" 
+                          onClick={() => updatePaymentLink(payment.id, payment)}
+                          disabled={processingId === payment.id}
+                        >
+                          {processingId === payment.id ? (
+                            <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                          ) : null}
+                          Save & Email Sender
                         </Button>
                       </div>
                       

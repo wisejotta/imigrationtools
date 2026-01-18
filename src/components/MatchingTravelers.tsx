@@ -70,6 +70,7 @@ const MatchingTravelers = ({
       const maxDate = new Date(desiredDateObj);
       maxDate.setDate(maxDate.getDate() + 7);
 
+      // Use the public view to find matching travelers (respects RLS)
       const { data, error } = await supabase
         .from("traveler_capacity")
         .select("*")
@@ -81,8 +82,12 @@ const MatchingTravelers = ({
         .order("departure_date", { ascending: true });
 
       if (error) throw error;
-      setTravelers(data || []);
+      
+      // Filter out current user's own capacity
+      const filteredData = (data || []).filter(t => t.user_id !== user?.id);
+      setTravelers(filteredData);
     } catch (error: any) {
+      console.error("Error fetching travelers:", error);
       toast({
         title: "Error",
         description: "Failed to find matching travelers",
