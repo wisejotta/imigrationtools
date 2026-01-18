@@ -116,6 +116,13 @@ export type Database = {
             referencedRelation: "parcel_requests"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "messages_parcel_request_id_fkey"
+            columns: ["parcel_request_id"]
+            isOneToOne: false
+            referencedRelation: "parcel_requests_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       parcel_payments: {
@@ -170,6 +177,13 @@ export type Database = {
             columns: ["parcel_request_id"]
             isOneToOne: false
             referencedRelation: "parcel_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "parcel_payments_parcel_request_id_fkey"
+            columns: ["parcel_request_id"]
+            isOneToOne: false
+            referencedRelation: "parcel_requests_public"
             referencedColumns: ["id"]
           },
         ]
@@ -338,6 +352,13 @@ export type Database = {
             referencedRelation: "parcel_requests"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "reviews_parcel_request_id_fkey"
+            columns: ["parcel_request_id"]
+            isOneToOne: false
+            referencedRelation: "parcel_requests_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       traveler_capacity: {
@@ -417,7 +438,116 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      parcel_requests_public: {
+        Row: {
+          created_at: string | null
+          delivered_at: string | null
+          delivery_address: string | null
+          delivery_location: string | null
+          desired_date: string | null
+          destination_airport: string | null
+          dimensions: string | null
+          id: string | null
+          in_transit_at: string | null
+          item_category: string | null
+          item_description: string | null
+          notes: string | null
+          offered_price: number | null
+          origin_airport: string | null
+          picked_up_at: string | null
+          pickup_address: string | null
+          pickup_location: string | null
+          status: Database["public"]["Enums"]["parcel_request_status"] | null
+          traveler_capacity_id: string | null
+          updated_at: string | null
+          user_id: string | null
+          weight_kg: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          delivered_at?: string | null
+          delivery_address?: never
+          delivery_location?: string | null
+          desired_date?: string | null
+          destination_airport?: string | null
+          dimensions?: string | null
+          id?: string | null
+          in_transit_at?: string | null
+          item_category?: string | null
+          item_description?: string | null
+          notes?: string | null
+          offered_price?: number | null
+          origin_airport?: string | null
+          picked_up_at?: string | null
+          pickup_address?: never
+          pickup_location?: string | null
+          status?: Database["public"]["Enums"]["parcel_request_status"] | null
+          traveler_capacity_id?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+          weight_kg?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          delivered_at?: string | null
+          delivery_address?: never
+          delivery_location?: string | null
+          desired_date?: string | null
+          destination_airport?: string | null
+          dimensions?: string | null
+          id?: string | null
+          in_transit_at?: string | null
+          item_category?: string | null
+          item_description?: string | null
+          notes?: string | null
+          offered_price?: number | null
+          origin_airport?: string | null
+          picked_up_at?: string | null
+          pickup_address?: never
+          pickup_location?: string | null
+          status?: Database["public"]["Enums"]["parcel_request_status"] | null
+          traveler_capacity_id?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+          weight_kg?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parcel_requests_traveler_capacity_id_fkey"
+            columns: ["traveler_capacity_id"]
+            isOneToOne: false
+            referencedRelation: "traveler_capacity"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles_public: {
+        Row: {
+          created_at: string | null
+          full_name: string | null
+          id: string | null
+          verification_status:
+            | Database["public"]["Enums"]["verification_status"]
+            | null
+        }
+        Insert: {
+          created_at?: string | null
+          full_name?: string | null
+          id?: string | null
+          verification_status?:
+            | Database["public"]["Enums"]["verification_status"]
+            | null
+        }
+        Update: {
+          created_at?: string | null
+          full_name?: string | null
+          id?: string | null
+          verification_status?:
+            | Database["public"]["Enums"]["verification_status"]
+            | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       has_role: {
