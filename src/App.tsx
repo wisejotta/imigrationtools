@@ -28,6 +28,16 @@ import MyDeliveries from "./pages/MyDeliveries";
 import Dashboard from "./pages/Dashboard";
 import Messages from "./pages/Messages";
 import NotFound from "./pages/NotFound";
+import Earnings from "./pages/Earnings";
+import Safety from "./pages/Safety";
+import Policies from "./pages/Policies";
+import Tracking from "./pages/Tracking";
+import About from "./pages/About";
+import Trust from "./pages/Trust";
+import Support from "./pages/Support";
+import Careers from "./pages/Careers";
+import Privacy from "./pages/Privacy";
+import Terms from "./pages/Terms";
 
 const queryClient = new QueryClient();
 
@@ -125,6 +135,17 @@ const App = () => (
                 <Messages />
               </ProtectedRoute>
             } />
+            {/* Informational Pages */}
+            <Route path="/earnings" element={<Earnings />} />
+            <Route path="/safety" element={<Safety />} />
+            <Route path="/policies" element={<Policies />} />
+            <Route path="/tracking" element={<Tracking />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/trust" element={<Trust />} />
+            <Route path="/support" element={<Support />} />
+            <Route path="/careers" element={<Careers />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/terms" element={<Terms />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
