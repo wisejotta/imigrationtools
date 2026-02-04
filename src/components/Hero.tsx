@@ -1,9 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Shield, Globe, Clock } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import heroImage from "@/assets/hero-illustration.png";
 
 const Hero = () => {
+  const { t } = useTranslation();
+
   return (
     <section className="relative min-h-screen flex items-center overflow-hidden">
       {/* Background */}
@@ -19,27 +22,27 @@ const Hero = () => {
           <div className="text-primary-foreground space-y-8 animate-fade-up">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary-foreground/10 backdrop-blur-sm border border-primary-foreground/20">
               <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
-              <span className="text-sm font-medium">Trusted by 10,000+ travelers</span>
+              <span className="text-sm font-medium">{t('hero.badge')}</span>
             </div>
 
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight">
-              Turn Your Extra Luggage Into{" "}
-              <span className="text-accent">Extra Income</span>
+              {t('hero.title')}{" "}
+              <span className="text-accent">{t('hero.titleHighlight')}</span>
             </h1>
 
             <p className="text-lg md:text-xl text-primary-foreground/80 max-w-xl">
-              Connect travelers with senders. Carry parcels on your flights or find trusted travelers to deliver your packages worldwide.
+              {t('hero.subtitle')}
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4">
               <Button variant="hero" size="xl" asChild>
                 <Link to="/auth?mode=signup">
-                  Start Earning Today
+                  {t('hero.cta')}
                   <ArrowRight className="w-5 h-5" />
                 </Link>
               </Button>
               <Button variant="hero-outline" size="xl" asChild>
-                <Link to="/flights">Browse Flights</Link>
+                <Link to="/flights">{t('hero.browseCta')}</Link>
               </Button>
             </div>
 
@@ -50,8 +53,8 @@ const Hero = () => {
                   <Shield className="w-6 h-6 text-accent" />
                 </div>
                 <div>
-                  <p className="font-semibold">Verified Users</p>
-                  <p className="text-sm text-primary-foreground/70">ID & Passport Check</p>
+                  <p className="font-semibold">{t('hero.verifiedUsers')}</p>
+                  <p className="text-sm text-primary-foreground/70">{t('hero.verifiedDesc')}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -59,8 +62,8 @@ const Hero = () => {
                   <Globe className="w-6 h-6 text-accent" />
                 </div>
                 <div>
-                  <p className="font-semibold">150+ Countries</p>
-                  <p className="text-sm text-primary-foreground/70">Worldwide Coverage</p>
+                  <p className="font-semibold">{t('hero.countries')}</p>
+                  <p className="text-sm text-primary-foreground/70">{t('hero.countriesDesc')}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -68,8 +71,8 @@ const Hero = () => {
                   <Clock className="w-6 h-6 text-accent" />
                 </div>
                 <div>
-                  <p className="font-semibold">Fast Delivery</p>
-                  <p className="text-sm text-primary-foreground/70">Same Day Possible</p>
+                  <p className="font-semibold">{t('hero.fastDelivery')}</p>
+                  <p className="text-sm text-primary-foreground/70">{t('hero.fastDeliveryDesc')}</p>
                 </div>
               </div>
             </div>

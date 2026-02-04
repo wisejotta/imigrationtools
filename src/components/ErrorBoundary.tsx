@@ -1,6 +1,7 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import i18n from '@/i18n';
 
 interface Props {
   children: ReactNode;
@@ -52,10 +53,10 @@ class ErrorBoundary extends Component<Props, State> {
               </div>
               
               <h1 className="text-2xl font-bold text-foreground mb-2">
-                Something went wrong
+                {i18n.t('errors.somethingWrong')}
               </h1>
               <p className="text-muted-foreground mb-6">
-                We're sorry, but something unexpected happened. Please try again or return to the home page.
+                {i18n.t('errors.unexpectedError')}
               </p>
 
               {process.env.NODE_ENV === 'development' && this.state.error && (
@@ -74,11 +75,11 @@ class ErrorBoundary extends Component<Props, State> {
               <div className="flex gap-3 justify-center">
                 <Button onClick={this.handleReset} variant="outline">
                   <RefreshCw className="w-4 h-4 mr-2" />
-                  Try Again
+                  {i18n.t('common.tryAgain')}
                 </Button>
                 <Button onClick={this.handleGoHome}>
                   <Home className="w-4 h-4 mr-2" />
-                  Go Home
+                  {i18n.t('common.goHome')}
                 </Button>
               </div>
             </div>
