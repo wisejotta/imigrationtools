@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,6 +27,7 @@ interface TravelerCapacity {
 }
 
 const BrowseCapacity = () => {
+  const { t } = useTranslation();
   const [capacities, setCapacities] = useState<TravelerCapacity[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchFrom, setSearchFrom] = useState('');
@@ -62,9 +64,9 @@ const BrowseCapacity = () => {
 
   const getCapacityLabel = (type: string) => {
     switch (type) {
-      case 'two_suitcases': return '2 Suitcases';
-      case 'one_suitcase': return '1 Suitcase';
-      case 'parcels_only': return 'Parcels Only';
+      case 'two_suitcases': return t('capacity.twoSuitcases');
+      case 'one_suitcase': return t('capacity.oneSuitcase');
+      case 'parcels_only': return t('capacity.parcelsOnly');
       default: return type;
     }
   };
@@ -88,8 +90,8 @@ const BrowseCapacity = () => {
             <Plane className="w-6 h-6 text-accent" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold">Browse Available Capacity</h1>
-            <p className="text-muted-foreground">Find travelers with luggage space</p>
+            <h1 className="text-3xl font-bold">{t('capacity.browseCapacity')}</h1>
+            <p className="text-muted-foreground">{t('capacity.findTravelers')}</p>
           </div>
         </div>
 
@@ -131,11 +133,11 @@ const BrowseCapacity = () => {
           <Card>
             <CardContent className="py-12 text-center">
               <Plane className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-medium mb-2">No capacity available</h3>
+              <h3 className="text-lg font-medium mb-2">{t('capacity.noCapacity')}</h3>
               <p className="text-muted-foreground mb-4">
                 {searchFrom || searchTo 
                   ? 'Try adjusting your search criteria'
-                  : 'Check back later for new travelers'}
+                  : t('capacity.checkBack')}
               </p>
               <Button asChild variant="outline">
                 <Link to="/send-parcel-request">Post a Parcel Request Instead</Link>

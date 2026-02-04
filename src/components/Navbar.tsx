@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { Plane, Menu, X, User, LogOut, ChevronDown, MessageCircle } from "lucide-react";
+import { Plane, Menu, X, User, LogOut, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,18 +16,19 @@ import {
 const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { user, isAdmin, signOut } = useAuth();
+  const { t } = useTranslation();
 
   const navLinks = [
-    { to: "/browse-capacity", label: "Browse Capacity" },
-    { to: "/send-parcel-request", label: "Send Parcel" },
-    { to: "/dummy-booking", label: "Dummy Booking" },
-    { to: "/how-it-works", label: "How It Works" },
+    { to: "/browse-capacity", labelKey: "nav.browseCapacity" },
+    { to: "/send-parcel-request", labelKey: "nav.sendParcel" },
+    { to: "/dummy-booking", labelKey: "nav.dummyBooking" },
+    { to: "/how-it-works", labelKey: "nav.howItWorks" },
   ];
 
   const userLinks = [
-    { to: "/dashboard", label: "Dashboard" },
-    { to: "/messages", label: "Messages" },
-    { to: "/profile", label: "My Profile" },
+    { to: "/dashboard", labelKey: "nav.dashboard" },
+    { to: "/messages", labelKey: "nav.messages" },
+    { to: "/profile", labelKey: "nav.profile" },
     { to: "/log-capacity", label: "Log Capacity" },
     { to: "/my-capacity", label: "My Capacity" },
     { to: "/my-deliveries", label: "My Deliveries" },
@@ -58,12 +61,13 @@ const Navbar = () => {
               to={link.to} 
               className="text-muted-foreground hover:text-foreground transition-colors"
             >
-              {link.label}
+              {t(link.labelKey)}
             </Link>
           ))}
         </div>
 
         <div className="hidden md:flex items-center gap-3">
+          <LanguageSwitcher />
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -76,14 +80,14 @@ const Navbar = () => {
               <DropdownMenuContent align="end" className="w-56">
                 {userLinks.map((link) => (
                   <DropdownMenuItem key={link.to} asChild>
-                    <Link to={link.to}>{link.label}</Link>
+                    <Link to={link.to}>{link.labelKey ? t(link.labelKey) : link.label}</Link>
                   </DropdownMenuItem>
                 ))}
                 {isAdmin && (
                   <>
                     <DropdownMenuSeparator />
                     <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
-                      Admin
+                      {t('nav.admin')}
                     </div>
                     {adminLinks.map((link) => (
                       <DropdownMenuItem key={link.to} asChild>
@@ -95,17 +99,17 @@ const Navbar = () => {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={signOut} className="text-destructive">
                   <LogOut className="w-4 h-4 mr-2" />
-                  Sign Out
+                  {t('common.signOut')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
             <>
               <Button variant="ghost" asChild>
-                <Link to="/auth">Sign In</Link>
+                <Link to="/auth">{t('common.signIn')}</Link>
               </Button>
               <Button asChild>
-                <Link to="/auth?mode=signup">Get Started</Link>
+                <Link to="/auth?mode=signup">{t('common.getStarted')}</Link>
               </Button>
             </>
           )}
@@ -131,9 +135,13 @@ const Navbar = () => {
                 className="text-muted-foreground hover:text-foreground transition-colors py-2"
                 onClick={() => setIsMenuOpen(false)}
               >
-                {link.label}
+                {t(link.labelKey)}
               </Link>
             ))}
+            
+            <div className="py-2">
+              <LanguageSwitcher />
+            </div>
             
             {user && (
               <>
@@ -148,7 +156,7 @@ const Navbar = () => {
                     className="text-muted-foreground hover:text-foreground transition-colors py-2 pl-2"
                     onClick={() => setIsMenuOpen(false)}
                   >
-                    {link.label}
+                    {link.labelKey ? t(link.labelKey) : link.label}
                   </Link>
                 ))}
                 
@@ -184,15 +192,15 @@ const Navbar = () => {
                   }}
                 >
                   <LogOut className="w-4 h-4 mr-2" />
-                  Sign Out
+                  {t('common.signOut')}
                 </Button>
               ) : (
                 <>
                   <Button variant="ghost" asChild className="flex-1">
-                    <Link to="/auth" onClick={() => setIsMenuOpen(false)}>Sign In</Link>
+                    <Link to="/auth" onClick={() => setIsMenuOpen(false)}>{t('common.signIn')}</Link>
                   </Button>
                   <Button asChild className="flex-1">
-                    <Link to="/auth?mode=signup" onClick={() => setIsMenuOpen(false)}>Get Started</Link>
+                    <Link to="/auth?mode=signup" onClick={() => setIsMenuOpen(false)}>{t('common.getStarted')}</Link>
                   </Button>
                 </>
               )}
